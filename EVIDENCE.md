@@ -1,8 +1,37 @@
-# Waste Sorter // Edge Lab
+# Evidence and lab notes
+
+The full measurement record behind the [README](README.md): how each number was produced, what it covers, and how to reproduce it.
 
 A real-time waste detection and proposed sorting system for NVIDIA Jetson Orin Nano. A camera or video feeds one tracked inference pipeline. The browser shows annotated frames, live metrics, recent decisions, and a 2D conveyor twin driven by detection events. No actuator is connected.
 
-## Current status
+## Routing risk study
+
+Protocol: [`configs/risk_study.yaml`](configs/risk_study.yaml), committed before any routing result was computed. Code: `scripts/evaluate_routing_risk.py` and `edge/pipeline/risk.py`. Result: [`benchmarks/results/routing_risk.json`](benchmarks/results/routing_risk.json).
+
+The 522 WaRP-D test photos were split into 261 calibration and 261 held-out photos, keeping photos from the same ten-minute window together (84 and 81 windows). Boxes were matched to labels at IoU 0.5, ignoring class. The target was at most 2% wrong material among routed, labelled items, using a one-sided 90% bootstrap bound on the calibration half.
+
+| Held-out result (774 labelled items) | Chosen threshold | Routed alone | Wrong material | Unlabelled boxes among all routes | Calibration error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Top class score | 0.77 | 34.1% | 1 of 264 | 6.1% | 0.112 |
+| Scores summed by material | 0.91 | 10.7% | 0 of 83 | 3.5% | 0.089 |
+| Calibrated (logistic on both) | 0.84 | 39.8% | 1 of 308 | 8.1% | 0.032 |
+
+What this does and does not show:
+
+- One error is too few to pin down a rate. The 95% bootstrap interval for the calibrated rule is 0 to 1.1%, and bootstrap intervals are unreliable at counts this small.
+- The coverage gain over the raw score is modest and its interval overlaps.
+- 177 of 774 items (23%) were missed at the 0.10 detection floor. Misses are a bigger problem than wrong materials.
+- Some boxes counted as unlabelled contain real bottles and cartons that the dataset did not label, so that column mixes model mistakes with label gaps.
+- These are single stills. The live policy uses several frames of one track, so `configs/policy.yaml` was left unchanged.
+- The training photos could not be used for calibration because the detector learned from them. The same test photos were already used for the mAP figures below.
+
+Reproduce with `python scripts/evaluate_routing_risk.py`.
+
+## Browser model
+
+`host/export/export_browser_fp16.py` converts the static ONNX graph to FP16 (39 MiB). On the same split it scored mAP50-95 0.4628, against 0.4625 for the FP32 graph ([result](benchmarks/results/val_browser_fp16.json)).
+
+## Detector and Jetson measurements
 
 `data/Warp-D` contains 2,452 train and 522 test image/label pairs. The 28 class names match the checkpoint order. All accuracy runs below used the 522-image test split, batch 1, 640-pixel input, confidence 0.001, and IoU 0.7.
 
@@ -149,8 +178,9 @@ To inspect the alternate tracker in the dashboard, pass `--tracker configs/track
 ## Architecture
 
 ```text
-camera / video → YOLO tracking → class-to-lane observations → optional policy → browser twin
-                           ↘ annotated JPEG frames → browser video panel
+camera / configured video ─────┐
+browser MP4 upload → saved file ┴→ YOLO tracking → class-to-lane observations → optional policy → browser twin
+                                       └→ annotated JPEG frames → browser video panel
 ```
 
 The observation event shape is `{timestamp, frame_id, track_id, class, confidence, bbox_xyxy, lane}`. The dashboard shows every current-frame detection. By default its decision history records only the first sighting of each confirmed track ID. With the material policy enabled, a track yields one later route or review proposal; an untracked observation yields review. An ID switch can still make one physical item appear as a new track. These are visual proposals, not actuator commands. `GET /api/status` returns current metrics and events; `GET /api/events` streams status snapshots with Server-Sent Events; `GET /stream.mjpg` serves annotated frames. Pipeline latency includes tracking and annotation, but excludes video decoding and JPEG encoding; measured throughput includes all of those stages.
@@ -168,6 +198,17 @@ uv run python scripts/run_dashboard.py
 
 Open `http://127.0.0.1:8000`. For a camera, use `--source 0`; for one of the stock clips, use `--source data/sample_video/waste-sorting-4.mp4`. The default model is the PyTorch checkpoint. The stock clips have watermarks; verify publication rights before using them in a public portfolio. The generated replay is visibly labelled as dataset footage. Set `lanes` in `configs/demo.yaml` using exact checkpoint class names.
 
+### Short commands with Make
+
+Run `make help` from the repository root to see the available commands. The Makefile uses `.venv/bin/python` by default; set `PY=python3` if you need another interpreter. Run `make help` for the full list.
+
+On Jetson, for example:
+
+```bash
+make upload-dashboard MODEL=exports/02_yolo26m_best_fp16.engine \
+  FLAGS="--material-policy --manifest configs/deployments/jetson_fp16_material_v1.json"
+```
+
 ## Run on Jetson
 
 The Jetson `.venv` uses its system PyTorch and TensorRT. From a Jetson terminal, run the FP16 engine against the labelled replay:
@@ -177,7 +218,32 @@ cd ~/edge-waste-sorter
 .venv/bin/python scripts/run_dashboard.py --model exports/02_yolo26m_best_fp16.engine
 ```
 
-From the desktop, forward port 8000 with `ssh -F /dev/null -L 8000:127.0.0.1:8000 jetson@100.84.38.20`, then open `http://127.0.0.1:8000`. Start the tunnel before the dashboard so you can watch the 300-frame replay from the beginning. The default replay ends after its last frame. The dashboard reports one proposed decision per track ID; it does not count every frame-level detection as a new item. Its p50/p95 values cover tracking, class routing, and annotation, while the displayed FPS includes decoding and JPEG encoding too.
+From the desktop, forward port 8000 with `ssh -F /dev/null -L 8000:127.0.0.1:8000 jetson@<jetson-address>`, then open `http://127.0.0.1:8000`. Start the tunnel before the dashboard so you can watch the 300-frame replay from the beginning. The default replay ends after its last frame. The dashboard reports one proposed decision per track ID; it does not count every frame-level detection as a new item. Its p50/p95 values cover tracking, class routing, and annotation, while the displayed FPS includes decoding and JPEG encoding too.
+
+### Upload a video in the dashboard
+
+Start in upload mode when you want to choose the source in the browser rather than run the configured replay immediately:
+
+```bash
+cd ~/edge-waste-sorter
+.venv/bin/python scripts/run_dashboard.py \
+  --model exports/02_yolo26m_best_fp16.engine \
+  --material-policy \
+  --manifest configs/deployments/jetson_fp16_material_v1.json \
+  --wait-for-upload
+```
+
+Use the same SSH tunnel and open `http://127.0.0.1:8000`. Choose an MP4 up to 200 MiB and press **Process video**. The browser transfers the file to `data/uploads/` on the Jetson; the server checks that OpenCV can read a frame, then starts the existing detection, tracking, and advisory-decision pipeline. Only one video runs at a time. A new upload replaces the previous upload file within the same server session after processing finishes. `data/uploads/` is ignored by Git.
+
+Uploading does not retrain the model. **Inference** means applying the already trained model to each new frame. The dashboard streams annotated frames and proposals while that happens. Playing a saved annotated video would be a replay and would not require new inference. Uploaded-video outcomes are session results; this feature does not create labelled accuracy scores or an MLflow run. Keep the dashboard on loopback or behind the SSH tunnel because the upload endpoint has no login.
+
+### Analyse a custom image in the private dashboard
+
+The same dashboard accepts a JPEG or PNG up to 10 MiB and 16 megapixels. Press **Analyse image** to run one new detector prediction on the Jetson. The page returns an annotated image, each detected class, its model score, and the material lane mapped from that class. A still image has no temporal track, so the multi-frame route/review policy does not run and the result is not counted as a sorting decision. The image is processed in memory and is not saved by the server. Image and video inference are serialized, so finish a video before trying a photo. The image endpoint is private for the same reason as video upload: it has no authentication or public compute budget.
+
+### Public website
+
+The public page is a static site in [`web/`](web/README.md). It replays saved Jetson results. The optional photo demo runs in the visitor's browser, so the server never performs inference.
 
 ## Track experiments with MLflow
 
@@ -221,17 +287,3 @@ python scripts/run_dashboard.py --model /path/to/chosen.engine --source 0 --host
 ```
 
 For power evidence, capture `tegrastats` alongside the benchmark and report the mode and ambient conditions. Access the dashboard over a Tailscale address or SSH tunnel; do not expose it to the public internet without authentication.
-
-## Portfolio evidence to add
-
-- A short camera and video demo, with the twin visible beside detections.
-- A benchmark table with PyTorch, ONNX, FP16, and INT8 accuracy; Jetson throughput, p50/p95 pipeline latency, and power.
-- Representative successes and failures, including class confusion and low-light or occluded cases.
-- The chosen engine and why its measured accuracy/speed tradeoff fits the sorter.
-
-## Learning checkpoints
-
-1. **Validation:** run the PyTorch and ONNX commands, then explain any per-class differences.
-2. **Optimization:** build and compare FP16 and INT8 on the Jetson; choose the engine using measured evidence.
-3. **System:** configure lanes, run camera and video modes, and inspect track IDs and twin behavior.
-4. **Story:** publish a short demo and honest case study with reproducible results.
