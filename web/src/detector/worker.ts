@@ -1,5 +1,6 @@
 import * as ort from 'onnxruntime-web/webgpu';
-import { decode, letterbox, SIZE } from './decode';
+import selfcheck from '../data/selfcheck.json';
+import { decode, letterbox, SIZE, type Found } from './decode';
 
 const MODEL = '/model/detector-fp16.onnx';
 let session: ort.InferenceSession | null = null;
@@ -33,15 +34,38 @@ async function canUseGpu() {
   } catch { return false; }
 }
 
+async function detect(model: ort.InferenceSession, pixels: Uint8ClampedArray, width: number, height: number): Promise<Found[]> {
+  const { tensor, geometry } = letterbox(pixels, width, height);
+  const input = new ort.Tensor('float32', tensor, [1, 3, SIZE, SIZE]);
+  const result = await model.run({ [model.inputNames[0]]: input });
+  return decode(await result[model.outputNames[0]].getData() as Float32Array, geometry);
+}
+
+/** Graphics drivers vary, so compare one known picture with its saved answer before trusting them. */
+async function givesKnownAnswer(model: ort.InferenceSession) {
+  const image = await createImageBitmap(await (await fetch(selfcheck.image)).blob());
+  const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+  context.drawImage(image, 0, 0);
+  const { data } = context.getImageData(0, 0, image.width, image.height);
+  const found = await detect(model, data, image.width, image.height);
+  return selfcheck.expected.every((want) => found.some((f) => Math.abs(f.sure - want.sure) < 0.05
+    && f.box.every((v, i) => Math.abs(v - want.box[i]) < 12)));
+}
+
 async function load() {
   if (session) return session;
   const bytes = await download();
   postMessage({ type: 'preparing' });
   if (await canUseGpu()) {
     try {
-      session = await ort.InferenceSession.create(bytes, { executionProviders: ['webgpu'] });
-      backend = 'graphics card';
-      return session;
+      const candidate = await ort.InferenceSession.create(bytes, { executionProviders: ['webgpu'] });
+      if (await givesKnownAnswer(candidate)) {
+        session = candidate;
+        backend = 'graphics card';
+        return session;
+      }
+      await candidate.release();
+      console.warn('WebGPU gave a wrong answer on the check picture, using the processor instead');
     } catch (error) { console.warn('WebGPU failed, using the processor instead', error); }
   }
   session = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
@@ -58,10 +82,8 @@ if (!isHelperThread) self.onmessage = async (event: MessageEvent<{ pixels: Uint8
     postMessage({ type: 'looking' });
     const { pixels, width, height } = event.data;
     const started = performance.now();
-    const { tensor, geometry } = letterbox(pixels, width, height);
-    const result = await model.run({ [model.inputNames[0]]: new ort.Tensor('float32', tensor, [1, 3, SIZE, SIZE]) });
-    const output = await result[model.outputNames[0]].getData() as Float32Array;
-    postMessage({ type: 'done', found: decode(output, geometry), ms: performance.now() - started, backend });
+    const found = await detect(model, pixels, width, height);
+    postMessage({ type: 'done', found, ms: performance.now() - started, backend });
   } catch (error) {
     postMessage({ type: 'error', message: error instanceof Error ? error.message : String(error) });
   }

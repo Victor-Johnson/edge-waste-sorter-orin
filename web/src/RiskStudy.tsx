@@ -48,8 +48,8 @@ export function RiskStudy() {
           {dots.map((kind, i) => <i key={i} className={`dot ${kind}`} />)}
         </div>
         <figcaption>
-          At this setting it also acts on {point.unlabelled} boxes that match no label. Looking through
-          them at my setting, some are mistakes, and others are real bottles and cartons that nobody labelled.
+          At this setting it also acts on {point.unlabelled} boxes that match no label. At {percent(study.chosen)}, some of
+          those are mistakes, and others are real bottles and cartons missing from the dataset's labels.
         </figcaption>
       </figure>
 

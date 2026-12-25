@@ -46,4 +46,4 @@ Nothing is physically sorted, and it has only run on recorded video. The risk st
 
 ## Credits and licence
 
-The detector was trained in a five-person university project. The Jetson deployment, tracking, policy, measurements and website are my follow-on work. Photos come from the [WaRP dataset](https://github.com/AIRI-Institute/WaRP), and belt footage from [Peter Hanzo on Pexels](https://www.pexels.com/video/people-working-in-sorting-plastic-bottles-13662401/). Licensed under [AGPL-3.0](LICENSE), following Ultralytics YOLO.
+The detector was trained in a five-person university project. The Jetson deployment, tracking, policy, measurements and website are my follow-on work. Photos come from the [WaRP dataset](https://github.com/AIRI-Institute/WaRP) (listed as CC0 on Kaggle), and belt footage from [Peter Hanzo on Pexels](https://www.pexels.com/video/people-working-in-sorting-plastic-bottles-13662401/). Licensed under [AGPL-3.0](LICENSE), following Ultralytics YOLO.
