@@ -88,7 +88,7 @@ export function TryIt() {
           <video ref={clip} src={source} width={608} height={1080} muted playsInline preload="auto"
             aria-label="Video to choose a frame from"
             onError={() => setState({ step: 'error', text: 'This browser cannot play that video. Try an MP4.' })}
-            onLoadedMetadata={(e) => { const at = Math.min(5.8, e.currentTarget.duration / 2); setLength(e.currentTarget.duration); seek(at); }} />
+            onLoadedMetadata={(e) => { const at = Math.min(5.8, e.currentTarget.duration * 0.7); setLength(e.currentTarget.duration); seek(at); }} />
           <div>
             <label htmlFor="moment">Moment in the video: <strong>{moment.toFixed(1)}s</strong></label>
             <input id="moment" type="range" min={0} max={Math.max(0, length - 0.05)} step={0.1} value={moment}
