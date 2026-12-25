@@ -1,0 +1,114 @@
+[
+{
+"name": "bottle-blue",
+"material": "plastic"
+},
+{
+"name": "bottle-green",
+"material": "plastic"
+},
+{
+"name": "bottle-dark",
+"material": "plastic"
+},
+{
+"name": "bottle-milk",
+"material": "plastic"
+},
+{
+"name": "bottle-transp",
+"material": "plastic"
+},
+{
+"name": "bottle-multicolor",
+"material": "plastic"
+},
+{
+"name": "bottle-yogurt",
+"material": "plastic"
+},
+{
+"name": "bottle-oil",
+"material": "plastic"
+},
+{
+"name": "cans",
+"material": "metal"
+},
+{
+"name": "juice-cardboard",
+"material": "carton"
+},
+{
+"name": "milk-cardboard",
+"material": "carton"
+},
+{
+"name": "detergent-color",
+"material": "plastic"
+},
+{
+"name": "detergent-transparent",
+"material": "plastic"
+},
+{
+"name": "detergent-box",
+"material": "plastic"
+},
+{
+"name": "canister",
+"material": "plastic"
+},
+{
+"name": "bottle-blue-full",
+"material": "plastic"
+},
+{
+"name": "bottle-transp-full",
+"material": "plastic"
+},
+{
+"name": "bottle-dark-full",
+"material": "plastic"
+},
+{
+"name": "bottle-green-full",
+"material": "plastic"
+},
+{
+"name": "bottle-multicolorv-full",
+"material": "plastic"
+},
+{
+"name": "bottle-milk-full",
+"material": "plastic"
+},
+{
+"name": "bottle-oil-full",
+"material": "plastic"
+},
+{
+"name": "detergent-white",
+"material": "plastic"
+},
+{
+"name": "bottle-blue5l",
+"material": "plastic"
+},
+{
+"name": "bottle-blue5l-full",
+"material": "plastic"
+},
+{
+"name": "glass-transp",
+"material": "glass"
+},
+{
+"name": "glass-dark",
+"material": "glass"
+},
+{
+"name": "glass-green",
+"material": "glass"
+}
+]

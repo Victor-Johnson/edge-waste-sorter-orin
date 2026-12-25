@@ -1,0 +1,20 @@
+# Public website behind an existing Nginx Proxy Manager. Publishes no host port.
+#   docker compose -f deploy/docker/compose.site.yaml up --build -d
+# Proxy host: http://edge-waste-sorter-site:80. The model is copied to ./model separately.
+name: edge-waste-sorter-site
+services:
+  site:
+    build:
+      context: ../../web
+      args:
+        VITE_DETECTOR: ${VITE_DETECTOR:-on}
+    image: edge-waste-sorter-site:local
+    container_name: edge-waste-sorter-site
+    volumes:
+      - ${MODEL_DIR:-../../model}:/usr/share/nginx/html/model:ro
+    networks: [proxy-network]
+    mem_limit: 128m
+    restart: unless-stopped
+networks:
+  proxy-network:
+    external: true
