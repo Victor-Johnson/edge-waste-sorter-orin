@@ -4,7 +4,7 @@ A waste detector running on a Jetson Orin Nano, with a measured rule for when it
 
 **[See it working at edge.victorjohnson.dev](https://edge.victorjohnson.dev)**
 
-![The project page: belt footage with the system's decisions listed beside it](web/screenshot.jpg)
+![The project page: photos of all 774 test items, split by a line you can drag](web/screenshot.jpg)
 
 ## What I found
 

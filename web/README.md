@@ -10,7 +10,7 @@ make site-test    # TypeScript tests, including parity with the Python decoder
 make site-check
 ```
 
-**Numbers.** Everything in `src/data/` is generated from saved results by `make site-data`. Do not edit those files by hand. The replay also needs the saved prediction tape in `benchmarks/runs/policy/`, which is not in Git.
+**Numbers.** Everything in `src/data/` is generated from saved results by `make site-data`. Do not edit those files by hand. The wall of item photos comes from `scripts/build_item_wall.py`, which needs the WaRP-D photos and saved predictions, and stops if its counts differ from the published study. The replay also needs the saved prediction tape in `benchmarks/runs/policy/`, which is not in Git.
 
 **In-browser detector.** Build the FP16 model, copy it to `web/public/model/detector-fp16.onnx`, then start the site with the detector on:
 
