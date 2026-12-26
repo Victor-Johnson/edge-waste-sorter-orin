@@ -1,0 +1,14 @@
+# Local preview: make site-up, then open http://127.0.0.1:8080
+services:
+  site:
+    build:
+      context: ./web
+      args:
+        VITE_DETECTOR: ${VITE_DETECTOR:-off}
+    image: edge-waste-sorter-site:local
+    container_name: edge-waste-sorter-site
+    ports:
+      - "127.0.0.1:${SITE_PORT:-8080}:80"
+    volumes:
+      - ./web/public/model:/usr/share/nginx/html/model:ro
+    restart: unless-stopped

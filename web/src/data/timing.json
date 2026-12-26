@@ -1,0 +1,10 @@
+{
+ "engineMs": 20.7,
+ "videoMs": 60.0,
+ "videoFps": 16.5,
+ "trackedMs": 90.86,
+ "trackedFps": 10.99,
+ "gmcMs": 28.55,
+ "trackerMs": 31.84,
+ "trackerNoGmcMs": 4.05
+}

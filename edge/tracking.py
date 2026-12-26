@@ -27,7 +27,7 @@ def log_record(record: dict, result_file: str | Path, stage: str) -> str:
         raise RuntimeError("Install the optional tracking group: uv sync --group tracking") from exc
 
     if stage not in {"validation", "benchmark", "engine_benchmark", "decision_gate",
-                     "material_policy"}:
+                     "material_policy", "routing_risk"}:
         raise ValueError(f"Unknown stage: {stage}")
     mlflow.set_tracking_uri(tracking_uri())
     mlflow.set_experiment(EXPERIMENT)
@@ -153,6 +153,19 @@ def log_record(record: dict, result_file: str | Path, stage: str) -> str:
                                     "proposed_routes": record["outcomes"]["route"],
                                     "proposed_reviews": record["outcomes"]["review"]})
                 mlflow.set_tag("platform", record["platform"])
+        elif stage == "routing_risk":
+            mlflow.set_tag("measurement_scope", record["scope"])
+            mlflow.set_tag("protocol_sha256", record["protocol_sha256"])
+            mlflow.log_params({"seed": record["protocol"]["seed"],
+                               "target": record["protocol"]["target_wrong_material_rate"]})
+            for name, method in record["methods"].items():
+                mlflow.log_metric(f"{name}_calibration_error", method["calibration_error_heldout"])
+                chosen = method["chosen_threshold"]
+                if chosen is not None:
+                    point = next(p for p in method["heldout_curve"] if p["threshold"] == chosen)
+                    for key in ("coverage", "wrong_material_rate", "bad_route_rate"):
+                        if point[key] is not None:
+                            mlflow.log_metric(f"{name}_{key}", point[key])
         else:
             mlflow.log_params(record["settings"])
             mlflow.log_metrics({key: float(record[key]) for key in (

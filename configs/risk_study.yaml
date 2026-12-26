@@ -1,0 +1,23 @@
+# Protocol for scripts/evaluate_routing_risk.py. Written before any routing
+# result was computed. Changing a value here after seeing the evaluation half
+# invalidates the held-out claim.
+version: routing-risk-v1
+model: exports/02_yolo26m_best_static640_opset17.onnx
+split: test                 # training images are unusable: the detector learned from them
+
+detection_floor: 0.10       # weaker boxes are ignored entirely (counted as missed objects)
+nms_iou: 0.50               # class-agnostic, so one object gives one proposal
+match_iou: 0.50             # box-to-label match, ignoring class
+
+group_minutes: 10           # photos from the same date and 10-minute window stay together
+calibration_fraction: 0.5
+seed: 2026
+folds: 5                    # grouped cross-fitting inside the calibration half
+
+# Target: at most 2% of automatically routed, labelled items go to the wrong
+# material. The threshold is the lowest whose bootstrap upper bound meets it on
+# the calibration half. If none does, that is reported as the result.
+target_wrong_material_rate: 0.02
+upper_bound_quantile: 0.90  # one-sided, for choosing the threshold
+min_routed_items: 50        # ignore thresholds supported by fewer calibration items
+bootstrap_samples: 2000     # resamples capture windows, not boxes

@@ -32,3 +32,6 @@ mlflow.db
 
 # Private portfolio working notes and media; publish selected assets deliberately.
 /docs/
+
+# Browser model on the web server
+/model/
