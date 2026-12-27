@@ -8,7 +8,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/source-sans-3": "^5.2.0",
+    "@fontsource/barlow": "6.0.0",
+    "@fontsource/barlow-semi-condensed": "6.0.0",
     "onnxruntime-web": "^1.23.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

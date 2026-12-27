@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import study from './data/study.json';
 
-const H = 260, L = 44, R = 16, T = 30, B = 44;
+const H = 340, L = 44, R = 16, T = 30, B = 44;
 const MAX_X = 0.8, MAX_Y = 0.06;
 
-export function RiskCurve({ index, onPick }: { index: number; onPick: (i: number) => void }) {
+export function RiskCurve() {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(680);
   useEffect(() => {
@@ -18,20 +18,10 @@ export function RiskCurve({ index, onPick }: { index: number; onPick: (i: number
   const line = points.map((p) => `${x(p.coverage)},${y(p.rate)}`).join(' ');
   const band = [...points.map((p) => `${x(p.coverage)},${y(p.ci[1])}`),
     ...[...points].reverse().map((p) => `${x(p.coverage)},${y(p.ci[0])}`)].join(' ');
-  const now = points[index];
-  const pick = (event: React.PointerEvent<SVGSVGElement>) => {
-    const px = event.clientX - event.currentTarget.getBoundingClientRect().left;
-    let best = 0;
-    points.forEach((p, i) => {
-      if (Math.abs(x(p.coverage) - px) < Math.abs(x(points[best].coverage) - px)) best = i;
-    });
-    onPick(best);
-  };
-  const right = x(now.coverage) > width - 230;
+  const now = points.find((p) => p.t === study.chosen)!;
   return (
     <figure className="wide" ref={box}>
-      <svg width={width} height={H} role="img" onPointerDown={pick}
-        onPointerMove={(e) => { if (e.buttons || e.pointerType === 'mouse') pick(e); }}
+      <svg width={width} height={H} role="img"
         aria-label="Wrong-material rate rises as the system sorts more items alone. The same values are in the table below.">
         <text x={0} y={14} className="axis">Wrong material, share of items it sorted</text>
         {[0, 0.02, 0.04, 0.06].map((v) => (
@@ -48,13 +38,13 @@ export function RiskCurve({ index, onPick }: { index: number; onPick: (i: number
         <polyline points={line} className="curve" />
         <line x1={x(now.coverage)} x2={x(now.coverage)} y1={T} y2={H - B} className="cross" />
         <circle cx={x(now.coverage)} cy={y(now.rate)} r={6} className="here" />
-        <text x={x(now.coverage) + (right ? -10 : 10)} y={T + 12} textAnchor={right ? 'end' : 'start'} className="value">
-          {(now.rate * 100).toFixed(1)}% wrong, {(now.coverage * 100).toFixed(0)}% sorted
+        <text x={x(now.coverage) + 8} y={T + 12} className="value">
+          {Math.round(now.t * 100)}% sure
         </text>
       </svg>
       <figcaption>
-        The more it sorts alone, the more mistakes it makes. The shaded range is a 95% bootstrap interval
-        that resamples ten-minute windows of photos.
+        The more it sorts alone, the more it gets wrong. Shading is a 95% bootstrap interval over
+        ten-minute groups of photos.
       </figcaption>
       <details>
         <summary>Show the numbers</summary>
