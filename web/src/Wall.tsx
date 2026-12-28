@@ -17,14 +17,14 @@ const seen = study.labelled - study.missed;
 const percent = (v: number) => `${Math.round(v * 100)}%`;
 
 function describe(item: Item, t: number) {
-  if (!item.said) return [`Never noticed`, `Labelled ${item.is}. The model drew no box around it, so nobody would be asked either.`];
-  const looks = `The model saw ${plain(item.looks!)} and was ${(Math.floor(item.sure * 1000) / 10).toFixed(1)}% sure.`;
+  if (!item.said) return ['Never noticed', `This is ${item.is}. The AI didn't spot it at all, so it wouldn't ask a person either.`];
+  const looks = `The AI thought it was ${plain(item.looks!)}, and was ${(Math.floor(item.sure * 1000) / 10).toFixed(1)}% sure.`;
   if (item.sure < t) {
-    return ['Handed to a person', `Labelled ${item.is}. ${looks} ${item.said === item.is
-      ? 'It was right, but not sure enough.' : `Sorting it as ${item.said} would have been a mistake.`}`];
+    return ['Handed to a person', `This is ${item.is}. ${looks} ${item.said === item.is
+      ? 'It was right, but not sure enough to go ahead.' : `Sorting it as ${item.said} would have been a mistake.`}`];
   }
   return item.said === item.is ? [`Sorted as ${item.said}, correctly`, looks]
-    : [`Sorted as ${item.said}, wrongly`, `Labelled ${item.is}. ${looks}`];
+    : [`Sorted as ${item.said}, wrongly`, `This is ${item.is}. ${looks}`];
 }
 
 export function Wall({ children }: { children: React.ReactNode }) {
@@ -109,18 +109,18 @@ export function Wall({ children }: { children: React.ReactNode }) {
   };
   const line = Math.ceil(sorted / rows) * size;
   const [verdict, detail] = describe(items[picked], point.t);
-  const summary = `At ${percent(point.t)} sure: ${sorted} sorted alone, ${point.wrong} wrong, ${seen - sorted} handed to a person, ${study.missed} never noticed.`;
+  const summary = `At ${percent(point.t)} sure: ${sorted} sorted by itself, ${point.wrong} wrong, ${seen - sorted} handed to a person, ${study.missed} never noticed.`;
 
   return (
     <section className="wall-section">
       <div className="top">
-        <h1>Of {study.labelled} pieces of waste, it would sort <b>{sorted}</b> by itself
+        <h1>Of {study.labelled} pieces of waste, this AI would sort <b>{sorted}</b> by itself
           and get <b className={point.wrong ? 'bad' : ''}>{point.wrong || 'none'}</b> wrong.</h1>
         <div className="intro">{children}</div>
       </div>
 
       <div className="sure">
-        <label htmlFor="sure">It acts alone only when at least <output>{percent(point.t)}</output> sure.{wide && ' Drag the line to change that.'}</label>
+        <label htmlFor="sure">The AI sorts an item by itself only when it's at least <output>{percent(point.t)}</output> sure.{wide && ' Drag the line to change that.'}</label>
         {!wide && <input id="sure" type="range" min={0} max={study.curve.length - 1} value={study.curve.length - 1 - index}
           aria-valuetext={summary} onChange={(e) => setIndex(study.curve.length - 1 - Number(e.target.value))} />}
         <button type="button" className="quiet" onClick={() => setIndex(start)} disabled={index === start}>
@@ -129,14 +129,14 @@ export function Wall({ children }: { children: React.ReactNode }) {
 
       <div className="regions" style={{ gridTemplateColumns: wide
         ? `minmax(150px, ${sorted}fr) minmax(170px, ${seen - sorted}fr) minmax(150px, ${study.missed}fr)` : undefined }}>
-        <p><b>{sorted}</b> sorted alone</p><p><b>{seen - sorted}</b> handed to a person</p>
+        <p><b>{sorted}</b> sorted by itself</p><p><b>{seen - sorted}</b> handed to a person</p>
         <p><b>{study.missed}</b> never noticed</p>
       </div>
       <div className="wall" ref={frame} style={{ height: rows * size || 430 }}>
         <canvas ref={canvas} role="img" aria-label={`Photos of all ${study.labelled} test items, most certain first. ${summary}`}
           onPointerDown={inspect} onPointerMove={(e) => { if (e.pointerType === 'mouse') inspect(e); }} />
         {wide && <div className="handle" style={{ left: line }} role="slider" tabIndex={0}
-          aria-label="How sure it must be to act alone" aria-valuemin={10} aria-valuemax={95}
+          aria-label="How sure it must be to sort an item by itself" aria-valuemin={10} aria-valuemax={95}
           aria-valuenow={Math.round(point.t * 100)} aria-valuetext={summary} onKeyDown={keys}
           onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={drag}><span>{percent(point.t)} sure</span></div>}
       </div>
@@ -154,10 +154,10 @@ export function Wall({ children }: { children: React.ReactNode }) {
             </span>
           </figcaption>
         </figure>
-        <p>These are real items from {study.images.heldout} recycling-plant photos, kept out of the tuning
-          and lined up from most to least sure. Point at any one to see what the model made of it. The
-          stricter you make it, the fewer it sorts. The palest items are the bigger problem: the model
-          never saw them, so no setting brings them back.</p>
+        <p>Every square is a real item, lined up from the one the AI was most sure about to the least.
+          {wide ? ' Point at' : ' Tap'} any of them to see what it thought. If you make it stricter, it sorts fewer items and
+          people have more to check. The palest squares are the bigger problem. The AI never saw
+          those, so no setting brings them back.</p>
       </div>
     </section>
   );

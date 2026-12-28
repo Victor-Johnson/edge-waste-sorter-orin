@@ -8,11 +8,12 @@ export function App() {
   return (
     <>
       <header><a href="https://victorjohnson.dev">Victor Johnson</a>
-        <nav>{detector && <a href="#belt">Try the model</a>}<a href="https://github.com/Victor-Johnson/edge-waste-sorter-orin">Code</a></nav></header>
+        <nav>{detector && <a href="#belt">Try it</a>}<a href="https://github.com/Victor-Johnson/edge-waste-sorter-orin">Code</a></nav></header>
       <main>
         <Wall>
-          <p>I got my team's waste detector running on a Jetson Orin Nano, a computer small enough to sit
-            beside a recycling belt. Then I measured when it should decide, and when it should ask a person.</p>
+          <p>My university team trained this AI to look at waste and say what each piece is made of. If it's sure,
+            it would sort the item. If not, it asks a person. I got it running on a computer small enough to sit
+            beside a recycling belt, then measured how sure is sure enough.</p>
         </Wall>
         <Belt detector={detector} />
         <Risk />

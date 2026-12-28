@@ -1,6 +1,6 @@
 # When should a waste sorter ask for help?
 
-A waste detector running on a Jetson Orin Nano, with a measured rule for when it should sort an item itself and when it should ask a person.
+An AI that looks at recycling and says what each piece is made of. It sorts what it is sure about and asks a person about the rest. It runs on a Jetson Orin Nano, a computer small enough to sit beside the belt, and I measured how sure it needs to be.
 
 **[See it working at edge.victorjohnson.dev](https://edge.victorjohnson.dev)**
 
