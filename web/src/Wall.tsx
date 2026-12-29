@@ -17,8 +17,8 @@ const seen = study.labelled - study.missed;
 const percent = (v: number) => `${Math.round(v * 100)}%`;
 
 function describe(item: Item, t: number) {
-  if (!item.said) return ['Never noticed', `This is ${item.is}. The AI didn't spot it at all, so it wouldn't ask a person either.`];
-  const looks = `The AI thought it was ${plain(item.looks!)}, and was ${(Math.floor(item.sure * 1000) / 10).toFixed(1)}% sure.`;
+  if (!item.said) return ['Never noticed', `This is ${item.is}. The model didn't detect it at all, so it wouldn't ask a person either.`];
+  const looks = `The model thought it was ${plain(item.looks!)}, and was ${(Math.floor(item.sure * 1000) / 10).toFixed(1)}% sure.`;
   if (item.sure < t) {
     return ['Handed to a person', `This is ${item.is}. ${looks} ${item.said === item.is
       ? 'It was right, but not sure enough to go ahead.' : `Sorting it as ${item.said} would have been a mistake.`}`];
@@ -120,7 +120,7 @@ export function Wall({ children }: { children: React.ReactNode }) {
       </div>
 
       <div className="sure">
-        <label htmlFor="sure">The AI sorts an item by itself only when it's at least <output>{percent(point.t)}</output> sure.{wide && ' Drag the line to change that.'}</label>
+        <label htmlFor="sure">The AI sorts an item by itself only when it's at least <output>{percent(point.t)}</output> sure. That's its confidence threshold.{wide && ' Drag the line to change that.'}</label>
         {!wide && <input id="sure" type="range" min={0} max={study.curve.length - 1} value={study.curve.length - 1 - index}
           aria-valuetext={summary} onChange={(e) => setIndex(study.curve.length - 1 - Number(e.target.value))} />}
         <button type="button" className="quiet" onClick={() => setIndex(start)} disabled={index === start}>
@@ -154,10 +154,10 @@ export function Wall({ children }: { children: React.ReactNode }) {
             </span>
           </figcaption>
         </figure>
-        <p>Every square is a real item, lined up from the one the AI was most sure about to the least.
-          {wide ? ' Point at' : ' Tap'} any of them to see what it thought. If you make it stricter, it sorts fewer items and
-          people have more to check. The palest squares are the bigger problem. The AI never saw
-          those, so no setting brings them back.</p>
+        <p>Every square is a real item from {study.images.heldout} test photos, lined up from the model's highest confidence to its
+          lowest.{wide ? ' Point at' : ' Tap'} any of them to see what it thought. Raise the threshold and it sorts fewer items, so
+          people have more to check. The palest squares are the bigger problem. They are missed detections: the
+          model never saw them, so no threshold brings them back.</p>
       </div>
     </section>
   );

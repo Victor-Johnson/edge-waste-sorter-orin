@@ -15,7 +15,7 @@ const seconds = (frame: number) => (frame - 1) / replay.fps;
 const story: Record<number, string> = {
   1: 'Loses sight of the big bottle, so it asks a person.',
   2: 'Not sure about a green bottle, so it asks.',
-  7: 'Sees the big bottle again, thinks it is a new one, and says plastic.',
+  7: 'Sees the big bottle again, gives it a new ID, and says plastic.',
   8: 'Not sure about a clear bottle, so it asks.',
   11: 'Not sure about another clear bottle, so it asks.',
 };
@@ -85,12 +85,12 @@ export function Belt({ detector }: { detector: boolean }) {
       size.current = { width, height };
       if (!worker.current) {
         worker.current = new Worker(new URL('./detector/worker.ts', import.meta.url), { type: 'module' });
-        worker.current.onerror = () => setRun({ step: 'error', text: 'This browser could not start the AI.' });
+        worker.current.onerror = () => setRun({ step: 'error', text: 'This browser could not start the model.' });
         worker.current.onmessage = ({ data }) => {
           if (data.type === 'progress') {
-            setRun({ step: 'busy', text: `Downloading the AI, ${(data.received / 1e6).toFixed(0)} MB so far`,
+            setRun({ step: 'busy', text: `Downloading the model, ${(data.received / 1e6).toFixed(0)} MB so far`,
               progress: data.total ? data.received / data.total : undefined });
-          } else if (data.type === 'preparing') setRun({ step: 'busy', text: 'Getting the AI ready' });
+          } else if (data.type === 'preparing') setRun({ step: 'busy', text: 'Getting the model ready' });
           else if (data.type === 'looking') setRun({ step: 'busy', text: 'Looking for waste' });
           else if (data.type === 'done') setRun({ step: 'done', ...data, ...size.current });
           else setRun({ step: 'error', text: data.message });
@@ -142,11 +142,11 @@ export function Belt({ detector }: { detector: boolean }) {
 
         <div className="desk">
           <h2>On a moving belt, one bottle got two answers</h2>
-          <p>Here the AI follows bottles through a nine-second video. It lost sight of the big one, spotted it
-            again six seconds later and took it for a new bottle. So it asked a person about it, then also
-            said to sort it as plastic.</p>
-          <p>I tried a fix that treats overlapping bottles as the same one. It worked here, but it could also
-            mix up two real bottles, so I've left it off until I can test it properly.</p>
+          <p>On video, a tracker gives each item an ID so the system knows it's the same one from frame to
+            frame. Here it lost the big bottle, found it six seconds later and gave it a new ID. So one bottle
+            got two answers: ask a person, then sort as plastic.</p>
+          <p>I tried a duplicate check that treats overlapping bottles as the same one. It worked here, but it could
+            also merge two real bottles, so I've left it off until I can test it properly.</p>
 
           {!photo && <div className="time">
             <button type="button" onClick={toggle} disabled={busy}>{playing ? 'Pause' : 'Play'}</button>
@@ -173,11 +173,11 @@ export function Belt({ detector }: { detector: boolean }) {
 
           {detector && <div className="own">
             <h3>Now try it yourself</h3>
-            <p>Pause the video anywhere and let the AI check that moment, or give it your own photo or video.
-              Your files stay on your device. The first try downloads about 50 MB.</p>
+            <p>Pause the video anywhere and run the model on that frame, or give it your own photo or video. It
+              runs inside your browser, so your files stay on your device. The first run downloads about 50 MB.</p>
             <div className="row">
               {!photo && <button type="button" className="go" disabled={busy || !length} onClick={() => void look(video.current!)}>
-                Check this moment</button>}
+                Run the model on this frame</button>}
               <label className={`file${busy ? ' off' : ''}`}>Use my own photo or video
                 <input type="file" accept="image/*,video/*" disabled={busy}
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) choose(f); e.target.value = ''; }} /></label>
@@ -189,7 +189,7 @@ export function Belt({ detector }: { detector: boolean }) {
                 ? `Found ${run.found.length}. It would sort ${run.found.filter((f) => f.decides).length} and ask about the rest. Took ${(run.ms / 1000).toFixed(1)} s on your own ${run.backend}.`
                 : 'It found nothing it recognises here. It learned from crushed packaging on a recycling belt, so it struggles with anything else.')}
             </p>
-            {run.step === 'busy' && run.progress !== undefined && <progress value={run.progress} aria-label="AI download" />}
+            {run.step === 'busy' && run.progress !== undefined && <progress value={run.progress} aria-label="Model download" />}
           </div>}
         </div>
       </div>

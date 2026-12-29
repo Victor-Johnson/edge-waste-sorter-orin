@@ -11,9 +11,9 @@ export function App() {
         <nav>{detector && <a href="#belt">Try it</a>}<a href="https://github.com/Victor-Johnson/edge-waste-sorter-orin">Code</a></nav></header>
       <main>
         <Wall>
-          <p>My university team trained this AI to look at waste and say what each piece is made of. If it's sure,
-            it would sort the item. If not, it asks a person. I got it running on a computer small enough to sit
-            beside a recycling belt, then measured how sure is sure enough.</p>
+          <p>I put a waste-detection model (YOLO26m) on a Jetson Orin Nano, a computer small enough to sit beside a
+            recycling belt. It says what each item is made of and how confident it is. I built the part that
+            decides when to trust it and when to ask a person.</p>
         </Wall>
         <Belt detector={detector} />
         <Risk />
