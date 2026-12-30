@@ -22,8 +22,8 @@ export function RiskCurve() {
   return (
     <figure className="wide" ref={box}>
       <svg width={width} height={H} role="img"
-        aria-label="Wrong-material rate rises as the system sorts more items alone. The same values are in the table below.">
-        <text x={0} y={14} className="axis">Wrong material, share of items it sorted</text>
+        aria-label="The more items the AI sorts by itself, the more it gets wrong. The same values are in the table below.">
+        <text x={0} y={14} className="axis">Error rate, share of sorted items it got wrong</text>
         {[0, 0.02, 0.04, 0.06].map((v) => (
           <g key={v}><line x1={L} x2={width - R} y1={y(v)} y2={y(v)} className="grid" />
             <text x={L - 8} y={y(v) + 4} textAnchor="end" className="axis">{v * 100}%</text></g>
@@ -31,7 +31,7 @@ export function RiskCurve() {
         {[0, 0.2, 0.4, 0.6, 0.8].map((v) => (
           <text key={v} x={x(v)} y={H - B + 20} textAnchor="middle" className="axis">{Math.round(v * 100)}%</text>
         ))}
-        <text x={width - R} y={H - 4} textAnchor="end" className="axis">Items it sorts alone</text>
+        <text x={width - R} y={H - 4} textAnchor="end" className="axis">Share of all items it sorts by itself</text>
         <polygon points={band} className="band" />
         <line x1={L} x2={width - R} y1={y(study.target)} y2={y(study.target)} className="target" />
         <text x={L + 6} y={y(study.target) - 6} className="axis">My target</text>
@@ -43,8 +43,8 @@ export function RiskCurve() {
         </text>
       </svg>
       <figcaption>
-        The more it sorts alone, the more it gets wrong. Shading is a 95% bootstrap interval over
-        ten-minute groups of photos.
+        Further right, it sorts more by itself and tends to get more wrong. The shaded area is the 95%
+        confidence interval, or how far luck could move the line.
       </figcaption>
       <details>
         <summary>Show the numbers</summary>
