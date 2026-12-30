@@ -44,6 +44,7 @@ site-test:
 site-data:
 	$(PY) scripts/build_site_data.py
 	$(PY) scripts/build_item_wall.py
+	$(PY) scripts/build_sample_photos.py
 
 site-down:
 	SITE_PORT=$(SITE_PORT) docker compose down

@@ -20,12 +20,35 @@ const story: Record<number, string> = {
   11: 'Not sure about another clear bottle, so it asks.',
 };
 
+const samples = [
+  { name: 'easy', title: 'Spread out', note: 'Items lying apart are the easiest case.' },
+  { name: 'cans', title: 'Cans and bottles', note: 'A mix of materials, some of them touching.' },
+  { name: 'glass', title: 'Glass', note: 'There are three glass bottles here. It is sure about two. It takes the third for plastic, but its confidence is so low that it asks a person.' },
+  { name: 'pile', title: 'Messy pile', note: 'Dirty, overlapping items. Here it asks a person about half of what it finds.' },
+  { name: 'mistake', title: 'The mistake', note: 'This is the one it gets wrong. The white bottle with the red cap is plastic, but the model is sure it is a milk carton.' },
+];
+type Sample = typeof samples[number];
+const hevc = 'This browser cannot show that video. iPhone videos often use HEVC, which many browsers cannot open. Try an H.264 MP4.';
+function outcome(found: Found[]) {
+  const sorted = found.filter((f) => f.decides).length;
+  if (sorted === found.length) return `It would sort ${sorted === 1 ? 'it' : 'all of them'} by itself.`;
+  if (!sorted) return `It isn't sure enough to sort ${found.length === 1 ? 'it' : 'any of them'}, so it would ask a person.`;
+  return `It would sort ${sorted} by itself and ask a person about the rest.`;
+}
+const isVideo = (file: File) => file.type.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(file.name);
+const cannotOpen = (file: File) => (/\.hei[cf]$/i.test(file.name) || /hei[cf]/.test(file.type)
+  ? 'This browser cannot open iPhone HEIC photos. Save it as a JPEG, or take a screenshot of it, and try again.'
+  : 'That file could not be opened. Try a JPEG, PNG or MP4.');
+
 export function Belt({ detector }: { detector: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const worker = useRef<Worker | null>(null);
   const size = useRef({ width: 0, height: 0 });
   const [source, setSource] = useState(CLIP);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [wide, setWide] = useState(false);
+  const [sample, setSample] = useState<Sample | null>(null);
   const [time, setTime] = useState(0);
   const [length, setLength] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -50,6 +73,13 @@ export function Belt({ detector }: { detector: boolean }) {
     return () => { player.cancelVideoFrameCallback(handle); player.removeEventListener('seeked', read); };
   }, []);
 
+  // On a phone the buttons sit well below the picture, so bring the picture back into view.
+  useEffect(() => {
+    if (busy && stage.current!.getBoundingClientRect().bottom < 200) {
+      stage.current!.scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
+    }
+  }, [busy]);
+
   function seek(to: number) {
     video.current!.pause();
     video.current!.currentTime = to;
@@ -60,11 +90,23 @@ export function Belt({ detector }: { detector: boolean }) {
     setRun({ step: 'idle' });
     void video.current!.play();
   }
-  function reset() { setPhoto(null); setSource(CLIP); setRun({ step: 'idle' }); }
+  function reset() { setPhoto(null); setSample(null); setSource(CLIP); setRun({ step: 'idle' }); }
   function choose(file: File) {
     video.current!.pause();
-    if (file.type.startsWith('video/')) { setPhoto(null); setRun({ step: 'idle' }); setSource(URL.createObjectURL(file)); }
+    setSample(null);
+    if (isVideo(file)) { setPhoto(null); setRun({ step: 'idle' }); setSource(URL.createObjectURL(file)); }
     else { setPhoto(URL.createObjectURL(file)); void look(file); }
+  }
+  async function pick(next: Sample) {
+    video.current!.pause();
+    setSample(next);
+    setPhoto(`/samples/${next.name}.jpg`);
+    setRun({ step: 'busy', text: 'Opening the picture' });
+    try {
+      const response = await fetch(`/samples/${next.name}.jpg`);
+      if (!response.ok) throw new Error();
+      await look(await response.blob());
+    } catch { setRun({ step: 'error', text: 'That photo could not be downloaded. Please try again.' }); }
   }
 
   async function look(input: Blob | HTMLVideoElement) {
@@ -98,27 +140,41 @@ export function Belt({ detector }: { detector: boolean }) {
       }
       worker.current.postMessage({ pixels, width, height }, [pixels.buffer]);
     } catch {
-      setRun({ step: 'error', text: 'That file could not be opened. Try a JPEG, PNG or MP4.' });
+      if (input instanceof HTMLVideoElement) return setRun({ step: 'error', text: 'That frame could not be read. Try another moment.' });
+      setPhoto(null); setSample(null);
+      setRun({ step: 'error', text: input instanceof File ? cannotOpen(input) : 'That photo could not be opened.' });
     }
   }
 
   const found = run.step === 'done' ? run.found.slice(0, 20) : [];
-  const unit = run.step === 'done' ? Math.max(run.width, run.height) / 1280 : 1;
+  const unit = run.step === 'done' ? Math.max(run.width / 900, run.height / 1280) : 1;
   return (
     <section className="belt" id="belt">
-      <div className="inside">
-        <div className="stage">
+      <div className={`inside${photo && wide ? ' wide' : ''}`}>
+        <div className="stage" ref={stage}>
           <video ref={video} src={source} poster={source === CLIP ? '/media/belt-poster.jpg' : undefined} hidden={!!photo}
             width={608} height={1080} autoPlay={!still && source === CLIP} loop muted playsInline preload="auto"
             aria-label="Recycling belt" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-            onLoadedMetadata={(e) => setLength(e.currentTarget.duration)}
-            onError={() => setRun({ step: 'error', text: 'This browser cannot play that video. Try an MP4.' })} />
-          {photo && <img src={photo} alt="Your photo" />}
+            onLoadedMetadata={(e) => {
+              setLength(e.currentTarget.duration);
+              if (!e.currentTarget.videoWidth) { setSource(CLIP); setRun({ step: 'error', text: hevc }); }
+            }}
+            onError={() => {
+              if (source !== CLIP) setSource(CLIP);
+              setRun({ step: 'error', text: source === CLIP ? 'This browser cannot play the belt video.'
+                : hevc });
+            }} />
+          {photo && <img src={photo} alt={sample ? 'Waste on a recycling belt' : 'Your photo'}
+            onLoad={(e) => setWide(e.currentTarget.naturalWidth > e.currentTarget.naturalHeight)} />}
           {run.step === 'done' ? (
             <svg viewBox={`0 0 ${run.width} ${run.height}`} aria-hidden="true" style={{ '--u': unit } as React.CSSProperties}>
               {found.map((f, i) => (
                 <g key={i} className={f.decides ? 'sort' : 'ask'}>
                   <rect x={f.box[0]} y={f.box[1]} width={f.box[2] - f.box[0]} height={f.box[3] - f.box[1]} />
+                </g>
+              ))}
+              {found.map((f, i) => (
+                <g key={i} className={f.decides ? 'sort' : 'ask'}>
                   <text x={f.box[0] + 6 * unit} y={Math.max(f.box[1] - 10 * unit, 34 * unit)}>{i + 1}</text>
                 </g>
               ))}
@@ -141,12 +197,17 @@ export function Belt({ detector }: { detector: boolean }) {
         </div>
 
         <div className="desk">
-          <h2>On a moving belt, one bottle got two answers</h2>
-          <p>On video, a tracker gives each item an ID so the system knows it's the same one from frame to
-            frame. Here it lost the big bottle, found it six seconds later and gave it a new ID. So one bottle
-            got two answers: ask a person, then sort as plastic.</p>
-          <p>I tried a duplicate check that treats overlapping bottles as the same one. It worked here, but it could
-            also merge two real bottles, so I've left it off until I can test it properly.</p>
+          {photo ? <>
+            <h2>{sample ? sample.title : 'Your photo'}</h2>
+            {sample && <p>{sample.note}</p>}
+          </> : <>
+            <h2>On a moving belt, one bottle got two answers</h2>
+            <p>On video, a tracker gives each item an ID so the system knows it's the same one from frame to
+              frame. Here it lost the big bottle, found it six seconds later and gave it a new ID. So one bottle
+              got two answers: ask a person, then sort as plastic.</p>
+            <p>I tried a duplicate check that treats overlapping bottles as the same one. It worked here, but it could
+              also merge two real bottles, so I've left it off until I can test it properly.</p>
+          </>}
 
           {!photo && <div className="time">
             <button type="button" onClick={toggle} disabled={busy}>{playing ? 'Pause' : 'Play'}</button>
@@ -155,6 +216,13 @@ export function Belt({ detector }: { detector: boolean }) {
             <span>{time.toFixed(1)}s</span>
           </div>}
 
+          <p role="status">
+            {(run.step === 'busy' || run.step === 'error') && run.text}
+            {run.step === 'done' && (run.found.length
+              ? `Found ${run.found.length}. ${outcome(run.found)} That took ${(run.ms / 1000).toFixed(1)} s on your own ${run.backend}.`
+              : 'It found nothing it recognises. That is common with clean or household items, because it learned from crushed waste on a belt.')}
+          </p>
+          {run.step === 'busy' && run.progress !== undefined && <progress value={run.progress} aria-label="Model download" />}
           {run.step === 'idle' && mine && (
             <ol className="log">
               {replay.decisions.map((d) => (
@@ -168,28 +236,28 @@ export function Belt({ detector }: { detector: boolean }) {
           {found.length > 0 && (
             <ol className="found">{found.map((f, i) => (
               <li key={i}><b>{f.decides ? `Sort as ${f.material}` : 'Ask a person'}</b>{' '}
-                {plain(f.className)}, {Math.round(f.sure * 100)}% sure</li>))}</ol>
+                {plain(f.className)}, {Math.floor(f.sure * 100)}% sure</li>))}</ol>
           )}
 
           {detector && <div className="own">
             <h3>Now try it yourself</h3>
-            <p>Pause the video anywhere and run the model on that frame, or give it your own photo or video. It
-              runs inside your browser, so your files stay on your device. The first run downloads about 50 MB.</p>
+            <p>Pick a photo from the test set, or pause the video and run the model on that frame. It runs inside
+              your browser. The first run downloads about 50 MB.</p>
+            <ul className="samples">{samples.map((item) => (
+              <li key={item.name}><button type="button" disabled={busy} aria-pressed={sample === item} onClick={() => void pick(item)}>
+                <img src={`/samples/${item.name}-small.webp`} width={320} height={180} alt="" loading="lazy" />{item.title}</button></li>))}
+            </ul>
             <div className="row">
               {!photo && <button type="button" className="go" disabled={busy || !length} onClick={() => void look(video.current!)}>
                 Run the model on this frame</button>}
-              <label className={`file${busy ? ' off' : ''}`}>Use my own photo or video
-                <input type="file" accept="image/*,video/*" disabled={busy}
-                  onChange={(e) => { const f = e.target.files?.[0]; if (f) choose(f); e.target.value = ''; }} /></label>
-              {(photo || source !== CLIP) && <button type="button" disabled={busy} onClick={reset}>Back to the belt</button>}
+              {(photo || source !== CLIP) && <button type="button" disabled={busy} onClick={reset}>Back to the belt video</button>}
             </div>
-            <p role="status">
-              {(run.step === 'busy' || run.step === 'error') && run.text}
-              {run.step === 'done' && (run.found.length
-                ? `Found ${run.found.length}. It would sort ${run.found.filter((f) => f.decides).length} and ask about the rest. Took ${(run.ms / 1000).toFixed(1)} s on your own ${run.backend}.`
-                : 'It found nothing it recognises here. It learned from crushed packaging on a recycling belt, so it struggles with anything else.')}
-            </p>
-            {run.step === 'busy' && run.progress !== undefined && <progress value={run.progress} aria-label="Model download" />}
+            <p className="mine">You can also use your own. The model learned from crushed waste on a belt, so a clean bottle on your
+              kitchen table will probably confuse it. When that happens, it should ask a person rather than guess.
+              Your files stay on your device.</p>
+            <label className={`file${busy ? ' off' : ''}`}>Use my own photo or video
+              <input type="file" accept="image/*,video/*" disabled={busy}
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) choose(f); e.target.value = ''; }} /></label>
           </div>}
         </div>
       </div>

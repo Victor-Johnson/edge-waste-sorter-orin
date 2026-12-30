@@ -9,5 +9,6 @@ export function plain(name: string) {
   if (type === 'cardboard') return `a ${kind} carton`;
   if (name === 'detergent-box') return 'a detergent box';
   const noun = { bottle: 'bottle', detergent: 'detergent bottle', glass: 'glass bottle' }[kind] ?? kind;
-  return `${full ? 'an uncrushed' : 'a'} ${words[type] ?? type} ${noun}`;
+  const look = words[type] ?? type;
+  return `${full ? 'an uncrushed' : /^[aeiou]/.test(look) ? 'an' : 'a'} ${look} ${noun}`;
 }

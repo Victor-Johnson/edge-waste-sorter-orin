@@ -26,7 +26,7 @@ def main() -> None:
             raise RuntimeError(f"{asset} is empty")
     if fetch("media/belt.mp4", 12)[4:8] != b"ftyp":
         raise RuntimeError("The belt clip is not an MP4")
-    for image in ("media/belt-poster.jpg", "samples/02-review-green.jpg", "items/sheet.webp", "items/0.webp", "media/share.jpg"):
+    for image in ("media/belt-poster.jpg", "samples/02-review-green.jpg", "samples/mistake.jpg", "samples/mistake-small.webp", "items/sheet.webp", "items/0.webp", "media/share.jpg"):
         if fetch(image, 3) != (b"RIF" if image.endswith(".webp") else b"\xff\xd8\xff"):
             raise RuntimeError(f"{image} is not the expected image type")
     if args.detector and fetch("model/detector-fp16.onnx", 1) != b"\x08":
