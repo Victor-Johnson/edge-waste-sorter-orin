@@ -1,4 +1,5 @@
 import { Belt } from './Belt';
+import { Compare } from './Compare';
 import { End, Risk, Timing } from './Notes';
 import { Wall } from './Wall';
 
@@ -18,6 +19,7 @@ export function App() {
         <Belt detector={detector} />
         <Risk />
         <Timing />
+        <Compare />
         <End />
       </main>
     </>

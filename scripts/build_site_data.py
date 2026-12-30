@@ -29,6 +29,24 @@ def write_replay() -> None:
     (OUT / "replay.json").write_text(json.dumps(replay, separators=(",", ":")) + "\n")
 
 
+def comparison(risk: dict) -> dict:
+    """Each method at its own threshold, plus the tracker and model-size experiments."""
+    def at_choice(name: str) -> dict:
+        method = risk["methods"][name]
+        point = next(p for p in method["heldout_curve"] if p["threshold"] == method["chosen_threshold"])
+        return {"gap": round(method["calibration_error_heldout"] * 100 + 1e-9, 1),
+                "sorted": point["correct"] + point["wrong"], "wrong": point["wrong"]}
+
+    full, small = load("val_onnx"), load("val_browser_fp16")
+    return {
+        "rules": {name: at_choice(name) for name in ("max_class_score", "material_sum", "calibrated")},
+        "fps": {"default": load("jetson_tracker_profile")["end_to_end_fps"],
+                "noMotion": load("jetson_tracker_no_gmc")["end_to_end_fps"]},
+        "model": {name: {"mb": round((ROOT / "exports" / Path(run["model"]).name).stat().st_size / 1e6),
+                         "map": round(run["mAP50_95"], 3)} for name, run in (("full", full), ("half", small))},
+    }
+
+
 def main() -> None:
     risk = load("routing_risk")
     method = risk["methods"]["calibrated"]
@@ -65,6 +83,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "study.json").write_text(json.dumps(study, indent=1) + "\n")
     (OUT / "timing.json").write_text(json.dumps(timing, indent=1) + "\n")
+    (OUT / "compare.json").write_text(json.dumps(comparison(risk), indent=1) + "\n")
     write_replay()
     print(json.dumps(timing), study["materials"], len(study["curve"]))
 

@@ -1,0 +1,33 @@
+{
+ "rules": {
+  "max_class_score": {
+   "gap": 11.2,
+   "sorted": 264,
+   "wrong": 1
+  },
+  "material_sum": {
+   "gap": 8.9,
+   "sorted": 83,
+   "wrong": 0
+  },
+  "calibrated": {
+   "gap": 3.2,
+   "sorted": 308,
+   "wrong": 1
+  }
+ },
+ "fps": {
+  "default": 10.91,
+  "noMotion": 15.13
+ },
+ "model": {
+  "full": {
+   "mb": 82,
+   "map": 0.462
+  },
+  "half": {
+   "mb": 41,
+   "map": 0.463
+  }
+ }
+}
